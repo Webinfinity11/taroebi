@@ -13,6 +13,7 @@ import { admins, categories, db, orders, productCategories, products, settings }
 import { ORDER_STATUSES, slugify } from "@/lib/admin-shared";
 import { adjustStock } from "@/lib/stock";
 import { sanitizeSection } from "@/lib/content";
+import { coordsFromMapLink } from "@/lib/map-link";
 import { contentDefaults, HOME_CATEGORIES_KEY, type ContentKey } from "@/lib/content-schema";
 import { createSession, destroySession, requireAdmin } from "@/lib/auth";
 
@@ -290,6 +291,14 @@ export async function saveContent(key: string, value: unknown): Promise<ActionRe
   await requireAdmin();
   if (!(key in contentDefaults)) return fail("უცნობი სექცია");
   const clean = sanitizeSection(key as ContentKey, value);
+  if (key === "site" && clean.mapUrl) {
+    const [saved] = await db.select().from(settings).where(eq(settings.key, "site"));
+    if (clean.mapUrl !== saved?.value.mapUrl) {
+      const point = await coordsFromMapLink(String(clean.mapUrl));
+      if (!point) return fail("რუკის ლინკიდან ლოკაცია ვერ ამოვიცანი. Google Maps-ში: Share → Copy link და ის ჩასვი.");
+      Object.assign(clean, point);
+    }
+  }
   await db
     .insert(settings)
     .values({ key, value: clean })

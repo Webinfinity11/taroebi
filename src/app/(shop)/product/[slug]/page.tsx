@@ -12,6 +12,7 @@ import { dimensions, getAllSlugs, getProduct } from "@/lib/data";
 import { categoryUrl, colorChoices, discount, finalPrice, money, productUrl } from "@/lib/format";
 import { getContent } from "@/lib/content";
 import { site } from "@/lib/site";
+import { phoneList } from "@/lib/phones";
 
 const slugOf = async (params: PageProps<"/product/[slug]">["params"]) => decodeURIComponent((await params).slug);
 
@@ -156,7 +157,12 @@ async function ProductContent({ params }: PageProps<"/product/[slug]">) {
             <div>
               <strong>გჭირდებათ დახმარება შერჩევაში?</strong>
               <p>
-                დაგვირეკეთ: <a href={`tel:${info.phone}`}>{info.phoneLabel}</a> ან მოგვწერეთ <Link href="/contact">კონტაქტის გვერდიდან</Link>.
+                დაგვირეკეთ: {phoneList(info).map((p, i) => (
+                  <span key={p.tel}>
+                    {i > 0 && ", "}
+                    <a href={`tel:${p.tel}`}>{p.label}</a>
+                  </span>
+                ))} ან მოგვწერეთ <Link href="/contact">კონტაქტის გვერდიდან</Link>.
               </p>
             </div>
           </div>

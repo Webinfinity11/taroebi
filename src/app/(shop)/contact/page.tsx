@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { getContent } from "@/lib/content";
+import { phoneList } from "@/lib/phones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { site } = await getContent();
-  return { title: "კონტაქტი", description: `დაგვიკავშირდით: ${site.phoneLabel}, ${site.email}, ${site.address}` };
+  return { title: "კონტაქტი", description: `დაგვიკავშირდით: ${site.phoneLabel.replace(/\s*\n\s*/g, ", ")}, ${site.email}, ${site.address}` };
 }
 
 export default async function ContactPage() {
@@ -23,16 +24,18 @@ export default async function ContactPage() {
 
       <div className="container contact">
         <div className="contact-cards">
-          <a className="contact-card" href={`tel:${site.phone}`}>
-            <span className="value-icon">
-              <Icon name="phone" />
-            </span>
-            <span className="muted small">ტელეფონი</span>
-            <strong>{site.phoneLabel}</strong>
-            <span className="textlink">
-              დარეკვა <Icon name="arrow" />
-            </span>
-          </a>
+          {phoneList(site).map((p) => (
+            <a key={p.tel} className="contact-card" href={`tel:${p.tel}`}>
+              <span className="value-icon">
+                <Icon name="phone" />
+              </span>
+              <span className="muted small">ტელეფონი</span>
+              <strong>{p.label}</strong>
+              <span className="textlink">
+                დარეკვა <Icon name="arrow" />
+              </span>
+            </a>
+          ))}
           <a className="contact-card" href={`mailto:${site.email}`}>
             <span className="value-icon">
               <Icon name="mail" />

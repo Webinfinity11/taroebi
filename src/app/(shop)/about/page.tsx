@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { getContent } from "@/lib/content";
+import { phoneList } from "@/lib/phones";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { about } = await getContent();
@@ -114,9 +115,11 @@ export default async function AboutPage() {
             <p>{about.howtoText}</p>
           </div>
           <div className="howto-actions">
-            <a className="primary" href={`tel:${site.phone}`}>
-              <Icon name="phone" /> {site.phoneLabel}
-            </a>
+            {phoneList(site).map((p) => (
+              <a key={p.tel} className="primary" href={`tel:${p.tel}`}>
+                <Icon name="phone" /> {p.label}
+              </a>
+            ))}
             <a className="secondary" href={`mailto:${site.email}`}>
               <Icon name="mail" /> {site.email}
             </a>

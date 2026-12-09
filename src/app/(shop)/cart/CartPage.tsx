@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { lineKey, useCart } from "@/components/cart/CartProvider";
 import { useSite } from "@/components/SiteProvider";
 import { money, productUrl } from "@/lib/format";
+import { phoneList } from "@/lib/phones";
 
 export function CartPage() {
   const { lines, count, total, setQty, remove, clear } = useCart();
@@ -126,7 +127,9 @@ export function CartPage() {
               <Icon name="user" />
               <div>
                 <strong>გჭირდებათ დახმარება?</strong>
-                <a href={`tel:${site.phone}`}>{site.phoneLabel}</a>
+                {phoneList(site).map((p) => (
+                  <a key={p.tel} className="block" href={`tel:${p.tel}`}>{p.label}</a>
+                ))}
               </div>
             </div>
           </aside>

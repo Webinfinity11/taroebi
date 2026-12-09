@@ -9,6 +9,7 @@ import { CheckoutSteps, FreeDeliveryBar } from "@/components/cart/CartExtras";
 import { placeOrder } from "@/lib/actions/order";
 import { money } from "@/lib/format";
 import { useSite } from "@/components/SiteProvider";
+import { phoneList } from "@/lib/phones";
 
 export function Checkout() {
   const { lines, count, total, clear } = useCart();
@@ -37,9 +38,11 @@ export function Checkout() {
             <Link className="primary" href="/catalog">
               შოპინგის გაგრძელება
             </Link>
-            <a className="secondary" href={`tel:${site.phone}`}>
-              <Icon name="phone" /> {site.phoneLabel}
-            </a>
+            {phoneList(site).map((p) => (
+              <a key={p.tel} className="secondary" href={`tel:${p.tel}`}>
+                <Icon name="phone" /> {p.label}
+              </a>
+            ))}
           </div>
         </div>
       </>

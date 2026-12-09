@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { getContent } from "@/lib/content";
 import { site as brand } from "@/lib/site";
+import { phoneList } from "@/lib/phones";
 
 export async function Footer() {
   "use cache";
@@ -27,7 +28,9 @@ export async function Footer() {
         </div>
       </div>
       <div className="footer-meta">
-        <a href={`tel:${site.phone}`}>{site.phoneLabel}</a>
+        {phoneList(site).map((p) => (
+          <a key={p.tel} href={`tel:${p.tel}`}>{p.label}</a>
+        ))}
         <a href={`mailto:${site.email}`}>{site.email}</a>
         <span>{site.address}</span>
         <span>© {new Date().getFullYear()} {site.company}</span>
