@@ -1,10 +1,10 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
-    "buildCommand": "npm run build"
+    "buildCommand": "node scripts/build.mjs --prerender-only"
   },
   "deploy": {
-    "startCommand": "npm run start",
+    "startCommand": "node node_modules/next/dist/bin/next start",
     "healthcheckPath": "/",
     "restartPolicyType": "ON_FAILURE"
   }

@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Bound each in-process cache while keeping ISR and image caching enabled.
+  cacheMaxMemorySize: 16 * 1024 * 1024,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

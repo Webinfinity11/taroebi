@@ -7,6 +7,9 @@ const run = (cmd) => execSync(cmd, { stdio: "inherit", env });
 
 if (env.DATABASE_PUBLIC_URL) {
   env.DATABASE_URL = env.DATABASE_PUBLIC_URL;
+}
+
+if (env.DATABASE_PUBLIC_URL && !process.argv.includes("--prerender-only")) {
   run("npx drizzle-kit push --force");
   run("npx tsx scripts/bootstrap.ts");
   run("npx tsx scripts/seed.ts");

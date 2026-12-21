@@ -7,19 +7,15 @@ import { Icon } from "@/components/Icon";
 import { getContent } from "@/lib/content";
 import { getServices, serviceSlugs } from "@/lib/services";
 
-export function generateStaticParams() {
-  return serviceSlugs.map((slug) => ({ slug }));
-}
+type ServiceSlug = (typeof serviceSlugs)[number];
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
+export async function getServiceMetadata(slug: ServiceSlug): Promise<Metadata> {
   const { services } = await getContent();
   const s = getServices(services).find((x) => x.slug === slug);
   return s ? { title: s.title, description: (s.paragraphs[0] ?? "").slice(0, 160) } : {};
 }
 
-export default async function ServicePage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+export default async function ServiceDetail({ slug }: { slug: ServiceSlug }) {
   const { services: content } = await getContent();
   const s = getServices(content).find((x) => x.slug === slug);
   if (!s) notFound();
