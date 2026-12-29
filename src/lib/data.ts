@@ -88,7 +88,22 @@ export type ProductQuery = {
   color?: string;
 };
 
-export async function getProducts(query: ProductQuery) {
+// Project the thumbnail and variant flag in Postgres. Detail and checkout queries
+// still fetch the full product, including its gallery and pricing options.
+const cardFields = {
+  id: products.id, name: products.name, slug: products.slug, sku: products.sku,
+  price: products.price, salePrice: products.salePrice, inStock: products.inStock,
+  stockQty: products.stockQty, material: products.material, color: products.color,
+  loadKg: products.loadKg, widthCm: products.widthCm, heightCm: products.heightCm,
+  depthCm: products.depthCm,
+  image: sql<string | null>`${products.images} ->> 0`,
+  hasColors: sql<boolean>`jsonb_array_length(${products.colorOptions}) > 0`,
+};
+
+type CardRow = Omit<ProductCard, "category" | "categoryId" | "dims"> &
+  Pick<Product, "widthCm" | "heightCm" | "depthCm">;
+
+export async function getProducts(query: ProductQuery, pageSize = PER_PAGE) {
   "use cache";
   cacheLife("hours");
   cacheTag("products");
@@ -130,35 +145,37 @@ export async function getProducts(query: ProductQuery) {
   const filter = and(...where);
   const [rows, [{ total }]] = await Promise.all([
     db
-      .select()
+      .select(cardFields)
       .from(products)
       .where(filter)
       .orderBy(...order, asc(products.id))
-      .limit(PER_PAGE)
-      .offset((Math.max(1, page) - 1) * PER_PAGE),
+      .limit(pageSize)
+      .offset((Math.max(1, page) - 1) * pageSize),
     db.select({ total: sql<number>`count(*)::int` }).from(products).where(filter),
   ]);
 
-  return { items: await toCards(rows), total, pages: Math.max(1, Math.ceil(total / PER_PAGE)) };
+  return { items: await toCards(rows), total, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
-async function toCards(rows: Product[]): Promise<ProductCard[]> {
+async function toCards(rows: CardRow[]): Promise<ProductCard[]> {
   if (!rows.length) return [];
   const all = flattenTree(await getCategoryTree());
   const links = await db
     .select()
     .from(productCategories)
     .where(inArray(productCategories.productId, rows.map((r) => r.id)));
-  // Show the most specific category a product sits in.
-  const depth = (id: number) => {
-    let d = 0;
-    for (let c = all.find((x) => x.id === id); c?.parentId; c = all.find((x) => x.id === c!.parentId)) d++;
-    return d;
-  };
+  // Preserve link order for ties, visiting each product/category link once.
+  const byId = new Map(all.map((category) => [category.id, category]));
+  const bestByProduct = new Map<number, { categoryId: number; depth: number }>();
+  for (const { productId, categoryId } of links) {
+    let depth = 0;
+    for (let c = byId.get(categoryId); c?.parentId; c = byId.get(c.parentId)) depth++;
+    if (depth > (bestByProduct.get(productId)?.depth ?? -1)) {
+      bestByProduct.set(productId, { categoryId, depth });
+    }
+  }
   return rows.map((p) => {
-    const best = links
-      .filter((l) => l.productId === p.id)
-      .sort((a, b) => depth(b.categoryId) - depth(a.categoryId))[0];
+    const best = bestByProduct.get(p.id);
     return {
       id: p.id,
       name: p.name,
@@ -172,9 +189,9 @@ async function toCards(rows: Product[]): Promise<ProductCard[]> {
       color: p.color,
       loadKg: p.loadKg,
       dims: dimensions(p),
-      hasColors: p.colorOptions.length > 0,
-      image: p.images[0] ?? null,
-      category: best ? (all.find((c) => c.id === best.categoryId)?.name ?? null) : null,
+      hasColors: p.hasColors,
+      image: p.image,
+      category: best ? (byId.get(best.categoryId)?.name ?? null) : null,
       categoryId: best?.categoryId ?? null,
     };
   });
@@ -205,7 +222,7 @@ export async function getProduct(slug: string) {
 
   const relatedRows = links.length
     ? await db
-        .select()
+        .select(cardFields)
         .from(products)
         .where(and(
           eq(products.published, true),
@@ -248,7 +265,7 @@ export async function getHomeProducts() {
   cacheLife("hours");
   cacheTag("products");
   const rows = await db
-    .select()
+    .select(cardFields)
     .from(products)
     .where(and(eq(products.published, true), eq(products.inStock, true)))
     .orderBy(desc(products.featured), desc(products.createdAt), asc(products.id))
@@ -262,10 +279,10 @@ export async function getHomeSections() {
   cacheTag("products");
 
   const [latest, sale] = await Promise.all([
-    getProducts({ sort: "new", inStock: true, priced: true }),
-    getProducts({ sale: true }),
+    getProducts({ sort: "new", inStock: true, priced: true }, 10),
+    getProducts({ sale: true }, 10),
   ]);
-  return { latest: latest.items.slice(0, 10), sale: sale.items.slice(0, 10) };
+  return { latest: latest.items, sale: sale.items };
 }
 
 /** Uncached lookup used when pricing an order. */
